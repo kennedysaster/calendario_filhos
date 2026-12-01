@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calendário de Guarda 2027</title>
+<title>Calendário de Guarda 2026-2027</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -123,18 +123,19 @@ body {
 <body>
 
 <div class="calendar-container">
-  <h1 class="title">Calendário de guarda dos filhos - 2027</h1>
+  <h1 class="title">Calendário de guarda dos filhos - 2026 e 2027</h1>
   <div class="months-grid" id="calendarGrid"></div>
 </div>
 
 <script>
-// Mesma lógica de 2026: fins de semana alternados a partir de 1º de julho de 2026.
-const ANCHOR = new Date(2026, 6, 1);
+// Âncora: sábado 5/12/2026 é do pai. Os fins de semana alternam
+// semana a semana, para frente e para trás.
+const ANCHOR = new Date(2026, 11, 5);
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 function isWithYouWeekend(saturdayDate) {
-  const weekNumber = Math.floor((saturdayDate - ANCHOR) / (7 * 24 * 60 * 60 * 1000));
-  // Semana 0 (sábado 4/7/2026) é da mãe; a partir daí alterna.
-  return weekNumber % 2 === 1;
+  const weeks = Math.round((saturdayDate - ANCHOR) / WEEK_MS);
+  return ((weeks % 2) + 2) % 2 === 0;
 }
 
 function getEventType(date) {
@@ -229,9 +230,10 @@ function createMonth(year, month) {
 }
 
 const grid = document.getElementById('calendarGrid');
-for (let m = 0; m < 12; m++) {
-  grid.appendChild(createMonth(2027, m));
-}
+// Julho a dezembro de 2026
+for (let m = 6; m < 12; m++) grid.appendChild(createMonth(2026, m));
+// Janeiro a dezembro de 2027
+for (let m = 0; m < 12; m++) grid.appendChild(createMonth(2027, m));
 </script>
 
 </body>
