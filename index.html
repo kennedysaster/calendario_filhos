@@ -3,13 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Calendário de Guarda</title>
+<title>Calendário de Guarda 2027</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
   font-family: Arial, sans-serif;
@@ -18,10 +14,7 @@ body {
   background: #000;
 }
 
-.calendar-container {
-  max-width: 1200px;
-  margin: 0 auto;
-}
+.calendar-container { max-width: 1200px; margin: 0 auto; }
 
 .title {
   font-size: 24px;
@@ -42,7 +35,6 @@ body {
   border-radius: 12px;
   padding: 1.5rem;
   border: 1px solid #333;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.5);
 }
 
 .month-header {
@@ -53,12 +45,13 @@ body {
   color: #fff;
 }
 
-.weekdays {
+.weekdays, .days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 8px;
-  margin-bottom: 8px;
 }
+
+.weekdays { margin-bottom: 8px; }
 
 .weekday-header {
   text-align: center;
@@ -66,12 +59,6 @@ body {
   font-weight: 500;
   color: #aaa;
   padding: 0.5rem 0;
-}
-
-.days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
 }
 
 .day {
@@ -83,8 +70,6 @@ body {
   border-radius: 8px;
   font-size: 11px;
   font-weight: 500;
-  cursor: default;
-  position: relative;
   min-height: 60px;
   padding: 6px;
   border: 1px solid #333;
@@ -96,204 +81,157 @@ body {
 .day-empty {
   background: transparent;
   border: none;
-  color: #666;
   min-height: 60px;
 }
 
-.day-number {
-  font-size: 14px;
-  font-weight: 600;
-}
+.day-number { font-size: 14px; font-weight: 600; }
 
 .day-label {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.5px;
   color: #fff;
+  line-height: 1.2;
 }
 
 .day-with-you {
   background: #0066ff;
   border: 2px solid #0050cc;
-  color: #fff;
 }
 
 .day-with-mom {
   background: #2a2a2a;
   border: 2px dashed #999;
-  color: #fff;
 }
 
 .day-weekday {
   background: #2a2a2a;
   border: 1px solid #666;
-  color: #fff;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
 }
 
 .day-friday {
   background: #0066ff;
   border: 2px dotted #0050cc;
-  color: #fff;
 }
 
 @media (max-width: 768px) {
-  .months-grid {
-    grid-template-columns: 1fr;
-  }
-  
-  .day {
-    min-height: 70px;
-  }
+  .months-grid { grid-template-columns: 1fr; }
+  .day { min-height: 70px; }
 }
 </style>
 </head>
 <body>
 
 <div class="calendar-container">
-  <h1 class="title">Calendário de guarda dos filhos</h1>
-
+  <h1 class="title">Calendário de guarda dos filhos - 2027</h1>
   <div class="months-grid" id="calendarGrid"></div>
 </div>
 
 <script>
-function getEventType(date, pattern) {
-  const dayOfWeek = date.getDay();
-  
-  if (dayOfWeek === 2 || dayOfWeek === 4) {
-    return 'weekday';
+// Mesma lógica de 2026: fins de semana alternados a partir de 1º de julho de 2026.
+const ANCHOR = new Date(2026, 6, 1);
+
+function isWithYouWeekend(saturdayDate) {
+  const weekNumber = Math.floor((saturdayDate - ANCHOR) / (7 * 24 * 60 * 60 * 1000));
+  // Semana 0 (sábado 4/7/2026) é da mãe; a partir daí alterna.
+  return weekNumber % 2 === 1;
+}
+
+function getEventType(date) {
+  const dow = date.getDay();
+
+  // Terça e quinta: pai busca na escola (todas as semanas)
+  if (dow === 2 || dow === 4) return 'weekday';
+
+  // Sábado e domingo: alterna pai / mãe
+  if (dow === 6 || dow === 0) {
+    const sat = new Date(date);
+    if (dow === 0) sat.setDate(date.getDate() - 1);
+    return isWithYouWeekend(sat) ? 'with-you' : 'with-mom';
   }
-  
-  if (dayOfWeek === 5 && pattern.fridaysWithYou.some(d => d.getTime() === date.getTime())) {
-    return 'friday';
+
+  // Sexta que antecede um fim de semana com o pai
+  if (dow === 5) {
+    const sat = new Date(date);
+    sat.setDate(date.getDate() + 1);
+    if (isWithYouWeekend(sat)) return 'friday';
   }
-  
-  const startDate = new Date(2026, 6, 1);
-  const weekNumber = Math.floor((date - startDate) / (7 * 24 * 60 * 60 * 1000));
-  
-  if (dayOfWeek === 6 || dayOfWeek === 0) {
-    if (weekNumber % 2 === 0) {
-      return 'with-you';
-    } else {
-      return 'with-mom';
-    }
-  }
-  
+
   return 'other';
 }
 
-function getEventLabel(eventType) {
-  switch(eventType) {
-    case 'with-you':
-      return 'PAI';
-    case 'with-mom':
-      return 'MÃE';
-    case 'weekday':
-      return 'ESCOLA';
-    case 'friday':
-      return 'PAI';
-    default:
-      return '';
+function getEventLabel(type) {
+  switch (type) {
+    case 'with-you': return 'PAI';
+    case 'with-mom': return 'MÃE';
+    case 'weekday':  return 'PAI<br>ESCOLA';
+    case 'friday':   return 'PAI';
+    default:         return '';
   }
 }
 
-function generateCalendar() {
-  const calendarGrid = document.getElementById('calendarGrid');
-  const startDate = new Date(2026, 6, 1);
-  const endDate = new Date(2026, 11, 31);
-  
-  let currentDate = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-  
-  const pattern = {
-    fridaysWithYou: [
-      new Date(2026, 6, 3),
-      new Date(2026, 6, 17),
-      new Date(2026, 6, 31),
-      new Date(2026, 7, 14),
-      new Date(2026, 7, 28),
-      new Date(2026, 8, 11),
-      new Date(2026, 8, 25),
-      new Date(2026, 9, 9),
-      new Date(2026, 9, 23),
-      new Date(2026, 10, 6),
-      new Date(2026, 10, 20),
-      new Date(2026, 11, 4),
-      new Date(2026, 11, 18),
-    ]
-  };
-  
-  while (currentDate <= endDate) {
-    const monthDiv = createMonthCalendar(currentDate, pattern);
-    calendarGrid.appendChild(monthDiv);
-    currentDate.setMonth(currentDate.getMonth() + 1);
-  }
-}
-
-function createMonthCalendar(date, pattern) {
-  const month = date.getMonth();
-  const year = date.getFullYear();
+function createMonth(year, month) {
   const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
                       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
-  
+
   const monthDiv = document.createElement('div');
   monthDiv.className = 'month';
-  
-  const headerDiv = document.createElement('div');
-  headerDiv.className = 'month-header';
-  headerDiv.textContent = `${monthNames[month]} ${year}`;
-  monthDiv.appendChild(headerDiv);
-  
-  const weekdaysDiv = document.createElement('div');
-  weekdaysDiv.className = 'weekdays';
-  dayNames.forEach(day => {
-    const dayHeader = document.createElement('div');
-    dayHeader.className = 'weekday-header';
-    dayHeader.textContent = day;
-    weekdaysDiv.appendChild(dayHeader);
+
+  const header = document.createElement('div');
+  header.className = 'month-header';
+  header.textContent = `${monthNames[month]} ${year}`;
+  monthDiv.appendChild(header);
+
+  const weekdays = document.createElement('div');
+  weekdays.className = 'weekdays';
+  dayNames.forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'weekday-header';
+    h.textContent = d;
+    weekdays.appendChild(h);
   });
-  monthDiv.appendChild(weekdaysDiv);
-  
-  const daysDiv = document.createElement('div');
-  daysDiv.className = 'days';
-  
+  monthDiv.appendChild(weekdays);
+
+  const days = document.createElement('div');
+  days.className = 'days';
+
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  
+
   for (let i = 0; i < firstDay; i++) {
-    const emptyDiv = document.createElement('div');
-    emptyDiv.className = 'day day-empty';
-    daysDiv.appendChild(emptyDiv);
+    const empty = document.createElement('div');
+    empty.className = 'day day-empty';
+    days.appendChild(empty);
   }
-  
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dayDate = new Date(year, month, day);
-    const dayDiv = document.createElement('div');
-    dayDiv.className = 'day';
-    
-    const eventType = getEventType(dayDate, pattern);
-    dayDiv.classList.add(`day-${eventType}`);
-    
-    const numberSpan = document.createElement('div');
-    numberSpan.className = 'day-number';
-    numberSpan.textContent = day;
-    dayDiv.appendChild(numberSpan);
-    
-    const labelSpan = document.createElement('div');
-    labelSpan.className = 'day-label';
-    labelSpan.textContent = getEventLabel(eventType);
-    dayDiv.appendChild(labelSpan);
-    
-    daysDiv.appendChild(dayDiv);
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    const type = getEventType(date);
+    const cell = document.createElement('div');
+    cell.className = 'day day-' + type;
+
+    const num = document.createElement('div');
+    num.className = 'day-number';
+    num.textContent = d;
+    cell.appendChild(num);
+
+    const label = document.createElement('div');
+    label.className = 'day-label';
+    label.innerHTML = getEventLabel(type);
+    cell.appendChild(label);
+
+    days.appendChild(cell);
   }
-  
-  monthDiv.appendChild(daysDiv);
+
+  monthDiv.appendChild(days);
   return monthDiv;
 }
 
-generateCalendar();
+const grid = document.getElementById('calendarGrid');
+for (let m = 0; m < 12; m++) {
+  grid.appendChild(createMonth(2027, m));
+}
 </script>
 
 </body>
