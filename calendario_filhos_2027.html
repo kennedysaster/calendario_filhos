@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendário de Guarda 2027</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: Arial, sans-serif;
+  color: #fff;
+  padding: 1.5rem;
+  background: #000;
+}
+
+.calendar-container { max-width: 1200px; margin: 0 auto; }
+
+.title {
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 1rem;
+  text-align: center;
+  color: #fff;
+}
+
+.months-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+  gap: 2rem;
+}
+
+.month {
+  background: #1a1a1a;
+  border-radius: 12px;
+  padding: 1.5rem;
+  border: 1px solid #333;
+}
+
+.month-header {
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 1.5rem;
+  text-align: center;
+  color: #fff;
+}
+
+.weekdays, .days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.weekdays { margin-bottom: 8px; }
+
+.weekday-header {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  color: #aaa;
+  padding: 0.5rem 0;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  min-height: 60px;
+  padding: 6px;
+  border: 1px solid #333;
+  background: #2a2a2a;
+  color: #fff;
+  text-align: center;
+}
+
+.day-empty {
+  background: transparent;
+  border: none;
+  min-height: 60px;
+}
+
+.day-number { font-size: 14px; font-weight: 600; }
+
+.day-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.day-with-you {
+  background: #0066ff;
+  border: 2px solid #0050cc;
+}
+
+.day-with-mom {
+  background: #2a2a2a;
+  border: 2px dashed #999;
+}
+
+.day-weekday {
+  background: #2a2a2a;
+  border: 1px solid #666;
+}
+
+.day-friday {
+  background: #0066ff;
+  border: 2px dotted #0050cc;
+}
+
+@media (max-width: 768px) {
+  .months-grid { grid-template-columns: 1fr; }
+  .day { min-height: 70px; }
+}
+</style>
+</head>
+<body>
+
+<div class="calendar-container">
+  <h1 class="title">Calendário de guarda dos filhos - 2027</h1>
+  <div class="months-grid" id="calendarGrid"></div>
+</div>
+
+<script>
+// Mesma lógica de 2026: fins de semana alternados a partir de 1º de julho de 2026.
+const ANCHOR = new Date(2026, 6, 1);
+
+function isWithYouWeekend(saturdayDate) {
+  const weekNumber = Math.floor((saturdayDate - ANCHOR) / (7 * 24 * 60 * 60 * 1000));
+  // Semana 0 (sábado 4/7/2026) é da mãe; a partir daí alterna.
+  return weekNumber % 2 === 1;
+}
+
+function getEventType(date) {
+  const dow = date.getDay();
+
+  // Terça e quinta: pai busca na escola (todas as semanas)
+  if (dow === 2 || dow === 4) return 'weekday';
+
+  // Sábado e domingo: alterna pai / mãe
+  if (dow === 6 || dow === 0) {
+    const sat = new Date(date);
+    if (dow === 0) sat.setDate(date.getDate() - 1);
+    return isWithYouWeekend(sat) ? 'with-you' : 'with-mom';
+  }
+
+  // Sexta que antecede um fim de semana com o pai
+  if (dow === 5) {
+    const sat = new Date(date);
+    sat.setDate(date.getDate() + 1);
+    if (isWithYouWeekend(sat)) return 'friday';
+  }
+
+  return 'other';
+}
+
+function getEventLabel(type) {
+  switch (type) {
+    case 'with-you': return 'PAI';
+    case 'with-mom': return 'MÃE';
+    case 'weekday':  return 'PAI<br>ESCOLA';
+    case 'friday':   return 'PAI';
+    default:         return '';
+  }
+}
+
+function createMonth(year, month) {
+  const monthNames = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+  const dayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
+
+  const monthDiv = document.createElement('div');
+  monthDiv.className = 'month';
+
+  const header = document.createElement('div');
+  header.className = 'month-header';
+  header.textContent = `${monthNames[month]} ${year}`;
+  monthDiv.appendChild(header);
+
+  const weekdays = document.createElement('div');
+  weekdays.className = 'weekdays';
+  dayNames.forEach(d => {
+    const h = document.createElement('div');
+    h.className = 'weekday-header';
+    h.textContent = d;
+    weekdays.appendChild(h);
+  });
+  monthDiv.appendChild(weekdays);
+
+  const days = document.createElement('div');
+  days.className = 'days';
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'day day-empty';
+    days.appendChild(empty);
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    const type = getEventType(date);
+    const cell = document.createElement('div');
+    cell.className = 'day day-' + type;
+
+    const num = document.createElement('div');
+    num.className = 'day-number';
+    num.textContent = d;
+    cell.appendChild(num);
+
+    const label = document.createElement('div');
+    label.className = 'day-label';
+    label.innerHTML = getEventLabel(type);
+    cell.appendChild(label);
+
+    days.appendChild(cell);
+  }
+
+  monthDiv.appendChild(days);
+  return monthDiv;
+}
+
+const grid = document.getElementById('calendarGrid');
+for (let m = 0; m < 12; m++) {
+  grid.appendChild(createMonth(2027, m));
+}
+</script>
+
+</body>
+</html>
